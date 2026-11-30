@@ -1,4 +1,4 @@
-import { CAL_TAPS, Calibration } from '../audio/calibration';
+import { CAL_TAPS, CalError, Calibration } from '../audio/calibration';
 import { LAG_TAPS, LagTest } from '../audio/lag';
 import type { Deps, Session } from './session';
 
@@ -26,6 +26,7 @@ function micTestSession(d: Deps, mode: 'cal' | 'lag', label: string, test: MicTe
     },
   };
   controls.testStatus('MIC...');
+  controls.showCalTrace(null);
   run()
     .then(
       ([l1, l2]) => controls.testStatus(l1, l2),
@@ -41,9 +42,15 @@ const HINT = 'SPEAKERS ON, NO HEADPHONES';
 export function calibrateSession(d: Deps, onLatency: (ms: number) => void): Session {
   const cal = new Calibration(d.eng);
   return micTestSession(d, 'cal', 'CALIBRATION', cal, async () => {
-    const r = await cal.run((listening, taps) =>
-      d.controls.testStatus(listening ? 'LISTEN...' : `TAP BETWEEN CLICKS  ${taps}/${CAL_TAPS}`, HINT),
-    );
+    const r = await cal
+      .run((listening, taps) =>
+        d.controls.testStatus(listening ? 'LISTEN...' : `TAP BETWEEN CLICKS  ${taps}/${CAL_TAPS}`, HINT),
+      )
+      .catch((e) => {
+        if (e instanceof CalError) d.controls.showCalTrace(e.trace);
+        throw e;
+      });
+    d.controls.showCalTrace(r.trace);
     onLatency(r.latency);
     return [`LATENCY SET TO ${d.settings.latency}MS`, `JITTER ±${r.jitter}MS  (${r.used} TAPS)`];
   });

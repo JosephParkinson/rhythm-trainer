@@ -91,8 +91,9 @@ export class History {
     return this.records.filter((r) => r.kind === kind && r.refId === refId);
   }
 
-  add(kind: RunKind, refId: string, result: RunResult, date = Date.now()): RunRecord {
-    const rec: RunRecord = { id: newId(), date, kind, refId, ...summariseRun(result) };
+  /** `muted` tracks are left out of the record's figures, as in the breakdown. */
+  add(kind: RunKind, refId: string, result: RunResult, muted: readonly boolean[] = [], date = Date.now()): RunRecord {
+    const rec: RunRecord = { id: newId(), date, kind, refId, ...summariseRun(result, muted) };
     this.records.push(rec);
     if (this.records.length > MAX_RECORDS) this.records.splice(0, this.records.length - MAX_RECORDS);
     this.commit();

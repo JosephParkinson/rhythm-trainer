@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Recording } from './analysis';
-import { analyseCalibration, tapsByClick } from './calibration';
+import { CalError, analyseCalibration, tapsByClick } from './calibration';
 
 const SR = 48000;
 const BEAT = 60 / 90;
@@ -75,4 +75,32 @@ test('tapsByClick ignores the intro and keeps the first tap per click', () => {
   const clicks = Array.from({ length: 20 }, (_, k) => T0 + k * BEAT);
   const m = tapsByClick([clicks[1] + 0.3, clicks[5] + 0.3, clicks[5] + 0.4], clicks);
   expect([...m]).toEqual([[5, clicks[5] + 0.3]]);
+});
+
+test('the trace places each heard click and tap where they were recorded', () => {
+  const roundTrip = 0.12;
+  const { rec, clicks, taps } = simulate({ roundTrip });
+  const { trace } = analyseCalibration(rec, clicks, taps);
+  expect(trace.roundTrip).toBeCloseTo(roundTrip, 2);
+  trace.micClicks.forEach((m, k) => expect(Math.abs(m! - clicks[k] - roundTrip)).toBeLessThan(0.002));
+  expect(trace.taps).toHaveLength(16);
+  for (const t of trace.taps) {
+    // a tap lands half a beat (+ up to 30 ms) after its click, then the round trip
+    const after = t.mic! - clicks[t.k] - roundTrip;
+    expect(after).toBeGreaterThan(BEAT / 2 - 0.032);
+    expect(after).toBeLessThan(BEAT / 2 + 0.032);
+  }
+});
+
+test('a failed calibration carries its trace', () => {
+  const { rec, clicks, taps } = simulate();
+  rec.bp.fill(0);
+  try {
+    analyseCalibration(rec, clicks, taps);
+    expect.unreachable();
+  } catch (e) {
+    expect(e).toBeInstanceOf(CalError);
+    expect((e as CalError).trace.taps).toHaveLength(16);
+    expect((e as CalError).trace.roundTrip).toBeNull();
+  }
 });

@@ -1,3 +1,4 @@
+import { pianoSilent } from '../core/settings';
 import { Scheduler, playClickStep, playPianoStep } from '../audio/scheduler';
 import { STEPS, TRACKS, patternSteps } from '../core/pattern';
 import { barRefs, type RunResult } from '../core/plan';
@@ -57,7 +58,7 @@ export class ReplaySession implements Session {
       const start = t - from * take.stepDur;
       const sched = new Scheduler(eng, start, take.stepDur, from, to, (step, time) => {
         playClickStep(eng, click, step % STEPS, time);
-        if (!d.settings.pianoMuted) playPianoStep(eng, piano, step % len, time, take.stepDur);
+        if (!pianoSilent(d.settings)) playPianoStep(eng, piano, step % len, time, take.stepDur);
         for (const h of byStep.get(step) ?? []) {
           if (!d.settings.muted[h.track]) eng.schedule(TRACKS[h.track].voice, time + h.err / 1000, h.vel);
         }

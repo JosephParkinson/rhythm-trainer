@@ -1,3 +1,4 @@
+import { pianoSilent } from '../core/settings';
 import { Scheduler, playClickStep, playCountInStep, playPatternStep, playPianoStep } from '../audio/scheduler';
 import { BEATS_PER_BAR, STEPS, STEPS_PER_BEAT, hasClick, patternSteps, stepDurFor } from '../core/pattern';
 import { leadIn, type RunPlan, type RunResult, type SegmentSpec } from '../core/plan';
@@ -30,6 +31,8 @@ export class RunSession implements Session {
   readonly mode = 'test';
   private readonly segs: Segment[];
   private readonly latency: number;
+  /** hide position and hits during the played bars */
+  private readonly blind: boolean;
   private shown = '';
 
   constructor(
@@ -38,6 +41,7 @@ export class RunSession implements Session {
   ) {
     const { eng } = d;
     this.latency = d.settings.latency / 1000;
+    this.blind = d.settings.blind;
 
     let t = eng.now + LEAD_IN;
     this.segs = plan.segments.map((spec) => {
@@ -48,7 +52,7 @@ export class RunSession implements Session {
       const start = t;
       const take = new Take(start + lead * stepDur, stepDur, spec.bars);
       const sched = new Scheduler(eng, start, stepDur, 0, lead + take.steps, (step, time) => {
-        const backing = !d.settings.pianoMuted;
+        const backing = !pianoSilent(d.settings);
         if (step < hear) {
           playPatternStep(eng, spec.pattern, step, time, d.settings.muted);
           if (backing) playPianoStep(eng, spec.piano, step, time, stepDur);
@@ -79,6 +83,7 @@ export class RunSession implements Session {
     const pos = (now - seg.start) / seg.stepDur;
     let text: string;
     let playhead = -1;
+    let blind = false;
 
     if (pos < seg.lead) {
       controls.setRecording(pos < 0 ? 'off' : 'lead');
@@ -93,6 +98,12 @@ export class RunSession implements Session {
         text = pos < 0 ? '' : `COUNT ${(Math.floor((pos - seg.hear) / STEPS_PER_BEAT) % BEATS_PER_BAR) + 1}`;
         this.show(i, 0);
       }
+    } else if (this.blind) {
+      // Blind: stay on the first page with no markers, and give nothing away about position.
+      controls.setRecording('rec');
+      blind = true;
+      this.show(i, 0);
+      text = 'BLIND';
     } else {
       controls.setRecording('rec');
       const played = pos - seg.lead;
@@ -104,9 +115,9 @@ export class RunSession implements Session {
     }
 
     // Without a metronome the step lights would be a visual click, so they're greyed out.
-    const noClick = !hasClick(seg.spec.click);
-    grid.setStepLedsOff(noClick);
-    grid.setPlayhead(noClick ? -1 : playhead);
+    const dark = blind || !hasClick(seg.spec.click);
+    grid.setStepLedsOff(dark);
+    grid.setPlayhead(dark ? -1 : playhead);
     controls.status(segmentStatus(this.plan, i, text));
   }
 
@@ -114,7 +125,7 @@ export class RunSession implements Session {
     const t = this.d.eng.heardTime(perfMs) - this.latency;
     this.segs.some((seg, i) => {
       const h = seg.take.record(track, t, vel);
-      if (h && this.shown === `${i}:${Math.floor(h.step / STEPS)}`) {
+      if (h && !this.blind && this.shown === `${i}:${Math.floor(h.step / STEPS)}`) {
         this.d.grid.showCell(seg.take, seg.spec.pattern, track, h.step, false);
       }
       return !!h;

@@ -14,6 +14,7 @@ export class KeysPanel {
   private readonly clear = $<HTMLButtonElement>('pianoClear');
   private readonly toggle = $<HTMLButtonElement>('pianoToggle');
   private readonly roll = $('roll');
+  private readonly panel = $('keysPanel');
 
   constructor(ev: KeysPanelEvents) {
     this.led.addEventListener('click', () => ev.muteClick());
@@ -21,7 +22,9 @@ export class KeysPanel {
     this.toggle.addEventListener('click', () => ev.toggleOpen());
   }
 
-  render(open: boolean, muted: boolean) {
+  /** `on`: the keyboard part is enabled in settings; off hides the whole panel. */
+  render(on: boolean, open: boolean, muted: boolean) {
+    this.panel.hidden = !on;
     this.roll.hidden = !open;
     this.toggle.textContent = open ? 'HIDE' : 'SHOW';
     setMuteLight(this.led, muted);

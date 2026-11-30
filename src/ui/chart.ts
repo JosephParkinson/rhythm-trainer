@@ -13,7 +13,7 @@ const M = { l: 34, r: 40, t: 12, b: 22 };
 const NS = 'http://www.w3.org/2000/svg';
 const LABEL_GAP = 11;
 
-function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element) {
+export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element) {
   const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
   parent.append(e);

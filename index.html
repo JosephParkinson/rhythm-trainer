@@ -37,11 +37,13 @@
             <button id="muteOnTest" class="toggle" title="No drum sounds from your hits during TEST">MUTE ON TEST</button>
             <button id="hearFirst" class="toggle" title="Play the pattern once before the count-in">HEAR FIRST</button>
             <button id="lowLatency" class="toggle" title="Smallest audio buffer. Turn off if you hear crackles.">LOW LATENCY</button>
+            <button id="pianoOn" class="toggle" title="Keyboard part: piano roll, its playback and live keyboard notes">KEYS</button>
             <span id="outlat" class="outlat push" title="Audio output delay reported by the browser">OUT --</span>
             <button id="update" class="btn small" title="Back up data, rebuild from the latest code, reinstall" hidden>UPDATE</button>
           </div>
           <div id="binds" class="btnrow binds" title="Click a box, then press a key or pad"></div>
           <div class="lcdline"><div id="testStatus1"></div><div id="testStatus2"></div></div>
+          <div id="calView" hidden></div>
         </div>
 
         <div class="panel source">
@@ -72,6 +74,13 @@
                 <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.6a6 6 0 0 1 0 8.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
               </svg>
             </button>
+            <button id="blind" class="toggle" title="Blind TEST: after the count-in, no step lights, bar counter or hit markers until the run ends">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                <circle cx="8" cy="8" r="2" fill="currentColor" />
+                <path d="M2.5 13.5 13.5 2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+            </button>
           </span>
         </div>
 
@@ -79,6 +88,10 @@
           <button id="test" class="btn test">TEST</button>
           <button id="play" class="btn play">PLAY</button>
           <span id="status" class="status"></span>
+          <span class="nav">
+            <button id="prev" class="btn small" title="Previous bar (←)">&#9668;</button>
+            <button id="next" class="btn small" title="Next bar (→)">&#9658;</button>
+          </span>
           <div id="pages" class="pages push"></div>
         </div>
 
@@ -86,7 +99,7 @@
           <div id="grid" class="grid"></div>
         </div>
 
-        <div class="panel rollwrap">
+        <div id="keysPanel" class="panel rollwrap">
           <div class="btnrow rollbar">
             <button id="pianoLed" class="lbl keyslbl" title="Click to mute">KEYS</button>
             <button id="pianoClear" class="btn small">CLEAR</button>
@@ -95,8 +108,8 @@
           <div id="roll" class="roll"></div>
         </div>
 
-        <div id="breakdown" class="panel breakdown" hidden></div>
         <div id="runHistory" class="panel historybox" hidden></div>
+        <div id="breakdown" class="panel breakdown" hidden></div>
       </div>
 
       <div id="view-practice" hidden>

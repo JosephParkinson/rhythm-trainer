@@ -26,6 +26,8 @@ export interface Prepared {
   smp(ms: number): number;
   /** AudioContext time → sample index */
   pos(t: number): number;
+  /** sample index → AudioContext time */
+  time(i: number): number;
 }
 
 export function prepare(rec: Recording): Prepared {
@@ -38,6 +40,7 @@ export function prepare(rec: Recording): Prepared {
     bpEnv: envelope(rec.bp, smp(2)),
     smp,
     pos: (t) => Math.round(t * sr) - rec.startFrame,
+    time: (i) => (i + rec.startFrame) / sr,
   };
 }
 

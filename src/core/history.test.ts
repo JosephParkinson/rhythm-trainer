@@ -15,8 +15,8 @@ function run(metronome = true) {
 test('records summaries per run, persists, and filters by ref', () => {
   const store = new MemoryStore();
   const h = new History(store);
-  h.add('pattern', 'p1', run(), 1000);
-  h.add('pattern', 'p2', run(), 2000);
+  h.add('pattern', 'p1', run(), [], 1000);
+  h.add('pattern', 'p2', run(), [], 2000);
 
   const recs = new History(store).for('pattern', 'p1');
   expect(recs).toHaveLength(1);

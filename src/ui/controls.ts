@@ -1,4 +1,6 @@
+import type { CalTrace } from '../audio/calibration';
 import { NUMBER_LIMITS, clampSetting, type FlagSetting, type NumberSetting, type Settings } from '../core/settings';
+import { calView } from './cal-view';
 import { $ } from './dom';
 
 export type Mode = 'idle' | 'test' | 'play' | 'replay' | 'cal' | 'lag';
@@ -8,7 +10,7 @@ export type ActiveMode = Exclude<Mode, 'idle'>;
 type RecordState = 'off' | 'lead' | 'rec';
 
 /** On/off settings shown as LED toggles (button id = setting name). */
-const TOGGLES = ['metronome', 'sounds', 'muteOnTest', 'hearFirst', 'lowLatency'] as const satisfies readonly FlagSetting[];
+const TOGGLES = ['metronome', 'sounds', 'muteOnTest', 'hearFirst', 'blind', 'lowLatency', 'pianoOn'] as const satisfies readonly FlagSetting[];
 type ToggleSetting = (typeof TOGGLES)[number];
 
 /** Settings a routine overrides with its own per-pattern values. */
@@ -27,6 +29,8 @@ interface ControlEvents {
   toggle(mode: ButtonMode): void;
   /** a setting was edited */
   change(): void;
+  /** ◄ / ► in review: move by `delta` bars */
+  nav(delta: -1 | 1): void;
 }
 
 /**
@@ -38,6 +42,9 @@ export class Controls {
   private readonly statusEl = $('status');
   private readonly test1 = $('testStatus1');
   private readonly test2 = $('testStatus2');
+  private readonly cal = $('calView');
+  private readonly prev = $<HTMLButtonElement>('prev');
+  private readonly next = $<HTMLButtonElement>('next');
   private readonly midi = $('midi');
   private readonly outLat = $('outlat');
   private readonly buttons = {} as Record<ButtonMode, HTMLButtonElement>;
@@ -72,6 +79,9 @@ export class Controls {
       });
     }
 
+    this.prev.addEventListener('click', () => ev.nav(-1));
+    this.next.addEventListener('click', () => ev.nav(1));
+
     const cog = $('cog');
     const panel = $('settingsPanel');
     cog.addEventListener('click', () => {
@@ -101,6 +111,19 @@ export class Controls {
   testStatus(line1: string, line2 = '') {
     if (this.test1.textContent !== line1) this.test1.textContent = line1;
     if (this.test2.textContent !== line2) this.test2.textContent = line2;
+  }
+
+  /** The last calibration's timeline under the readout; null hides it. */
+  showCalTrace(trace: CalTrace | null) {
+    this.cal.replaceChildren();
+    this.cal.hidden = !trace;
+    if (trace) calView(this.cal, trace);
+  }
+
+  /** ◄ / ► for stepping through a review; null (no review, or busy) disables both. */
+  setNav(review: { bar: number; bars: number } | null) {
+    this.prev.disabled = !review || review.bar <= 0;
+    this.next.disabled = !review || review.bar >= review.bars - 1;
   }
 
   setRecording(state: RecordState) {

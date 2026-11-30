@@ -100,6 +100,7 @@ export class App {
     this.controls = new Controls(this.settings, {
       toggle: (m) => (this.session?.mode === m ? this.end(this.session, false) : void this.start(m)),
       change: () => this.settingsChanged(),
+      nav: (d) => this.stepReview(d),
     });
     this.source = new SourcePanel({
       newPattern: () => this.newPattern(),
@@ -116,7 +117,7 @@ export class App {
         this.renderBinds();
       },
       space: () => this.playPause(),
-      arrow: (d) => this.review && !this.session && this.showReview(this.review.bar + d),
+      arrow: (d) => this.stepReview(d),
     });
     this.breakdown = new Breakdown($('breakdown'), {
       select: (seg) => this.review && !this.session && this.showReview(this.review.segmentBars(seg).from),
@@ -291,7 +292,7 @@ export class App {
   /** Live keyboard notes (MIDI that isn't routed to a drum). Silent during mic tests. */
   private pianoNote(e: NoteEvent) {
     if (!e.on) return this.engine?.pianoUp(e.note);
-    if (this.session?.mutesHits) return;
+    if (this.session?.mutesHits || !this.settings.pianoOn) return;
     this.eng.pianoDown(e.note, e.vel);
     this.roll.flash(e.note);
   }
@@ -306,15 +307,10 @@ export class App {
     return pattern ? { kind: 'pattern', id: pattern.id, name: pattern.name } : null;
   }
 
-  /**
-   * Routines always log; a saved pattern logs only when played unmodified.
-   * Runs with muted parts are practice of a subset, so they're never logged.
-   */
+  /** Every completed run of a saved pattern or routine is logged, scored as the breakdown shows it (muted tracks left out). */
   private logHistory(r: RunResult) {
     const ref = this.historyRef(r);
-    if (!ref || this.settings.muted.some(Boolean)) return;
-    if (ref.kind === 'pattern' && !this.isUnmodified(this.library.pattern(ref.id)!)) return;
-    this.history.add(ref.kind, ref.id, r);
+    if (ref) this.history.add(ref.kind, ref.id, r, this.settings.muted);
   }
 
   /** Under the run's breakdown: the history of what was run, opened on runs with the same metronome setting. */
@@ -411,6 +407,7 @@ export class App {
 
   private settingsChanged() {
     this.save();
+    this.renderKeys();
     // A new buffer size needs a new AudioContext; it's created on next use.
     if (this.engine && this.engine.lowLatency !== this.settings.lowLatency && !this.session) {
       void this.engine.ctx.close();
@@ -536,6 +533,11 @@ export class App {
     this.refresh();
   }
 
+  /** ← → and ◄ ►: the previous or next bar of the review, while idle. */
+  private stepReview(delta: number) {
+    if (this.review && !this.session) this.showReview(this.review.bar + delta);
+  }
+
   private showReview(bar?: number) {
     const rv = this.review;
     if (!rv) return;
@@ -555,7 +557,7 @@ export class App {
   }
 
   private renderKeys() {
-    this.keys.render(this.settings.pianoOpen, this.settings.pianoMuted);
+    this.keys.render(this.settings.pianoOn, this.settings.pianoOpen, this.settings.pianoMuted);
   }
 
   private renderBinds() {
@@ -572,6 +574,7 @@ export class App {
     this.grid.setMuteLocked(!this.mutable);
     this.roll.setLocked(!this.editable);
     this.keys.setLocked(this.editable, !this.mutable);
+    this.controls.setNav(this.review && !busy ? { bar: this.review.bar, bars: this.review.bars.length } : null);
     if (this.review) {
       this.breakdown.setCurrent(this.review.current.seg, this.mode === 'replay');
       this.breakdown.setLocked(busy && this.mode !== 'replay');

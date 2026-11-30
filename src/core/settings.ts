@@ -20,6 +20,8 @@ export interface Settings {
   muteOnTest: boolean;
   /** play the whole pattern once before the count-in */
   hearFirst: boolean;
+  /** TEST hides the step lights, bar counter and hit markers once the played bars start */
+  blind: boolean;
   /** smallest audio output buffer */
   lowLatency: boolean;
   /** per track; '' = unbound */
@@ -38,6 +40,8 @@ export interface Settings {
   pianoMuted: boolean;
   /** piano roll panel expanded */
   pianoOpen: boolean;
+  /** keyboard part enabled: off hides the roll and silences the part and live keyboard notes */
+  pianoOn: boolean;
   /** saved pattern the editor was loaded from / saved to */
   patternId: string | null;
 }
@@ -52,7 +56,7 @@ export const NUMBER_LIMITS = {
 
 export type NumberSetting = keyof typeof NUMBER_LIMITS;
 
-const FLAGS = ['metronome', 'sounds', 'muteOnTest', 'hearFirst', 'lowLatency', 'pianoMuted', 'pianoOpen'] as const;
+const FLAGS = ['metronome', 'sounds', 'muteOnTest', 'hearFirst', 'blind', 'lowLatency', 'pianoMuted', 'pianoOpen', 'pianoOn'] as const;
 export type FlagSetting = (typeof FLAGS)[number];
 
 export function defaultSettings(): Settings {
@@ -65,6 +69,7 @@ export function defaultSettings(): Settings {
     sounds: true,
     muteOnTest: false,
     hearFirst: false,
+    blind: false,
     lowLatency: true,
     keys: ['a', 's', 'd', 'f'],
     notes: [36, 38, 42, 46], // General MIDI kick, snare, closed hat, open hat
@@ -74,9 +79,13 @@ export function defaultSettings(): Settings {
     piano: [],
     pianoMuted: false,
     pianoOpen: true,
+    pianoOn: true,
     patternId: null,
   };
 }
+
+/** The drawn keyboard part is silent: muted, or keys turned off in settings. */
+export const pianoSilent = (s: Settings) => s.pianoMuted || !s.pianoOn;
 
 /** Rounds and clamps to the setting's limits; non-finite input returns `fallback`. */
 export function clampSetting(id: NumberSetting, value: number, fallback: number): number {

@@ -1,3 +1,4 @@
+import { pianoSilent } from '../core/settings';
 import { Scheduler, playClickStep, playPatternStep, playPianoStep } from '../audio/scheduler';
 import { STEPS, STEPS_PER_BEAT, TRACKS, patternSteps, stepDurFor, type ClickPattern, type Pattern, type PianoNote } from '../core/pattern';
 import { Take } from '../core/scoring';
@@ -44,7 +45,7 @@ export class PlaySession implements Session {
     this.sched = new Scheduler(eng, start, stepDur, fromStep, Infinity, (step, t) => {
       const s = step % this.len;
       playPatternStep(eng, pattern, s, t, d.settings.muted);
-      if (!d.settings.pianoMuted) playPianoStep(eng, piano, s, t, stepDur);
+      if (!pianoSilent(d.settings)) playPianoStep(eng, piano, s, t, stepDur);
       playClickStep(eng, click, s % STEPS, t);
     });
     d.grid.setPattern(pattern);
